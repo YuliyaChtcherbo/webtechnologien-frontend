@@ -80,7 +80,7 @@ describe('DynamicForm', () => {
 
     await wrapper.find('select[name="sichtbarkeit"]').setValue(sichtbarkeit)
     await wrapper.find('select[name="status"]').setValue(status)
-    return { wrapper, ziele: wrapper.findAll('li').map((li) => li.text().split(',')[0]) }
+    return { wrapper, ziele: wrapper.findAll('li h3').map((h3) => h3.text()) }
   }
 
   // Eda ist bei Okta eingeloggt

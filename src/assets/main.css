@@ -1,35 +1,89 @@
-@import './base.css';
+/*
+ * Farbpalette "Sonnenuntergang", einmal zentral festgelegt.
+ * Die --bs-Variablen überschreiben die Standardfarben von Bootstrap.
+ */
+:root {
+  --urlaub-lila: #6a4c93;
+  --urlaub-lila-hell: #ede5f7;
+  --urlaub-lila-dunkel: #3a2453;
+  --urlaub-lila-text: #4a2f6e;
+  --urlaub-apricot: #ff8c61;
+  --urlaub-apricot-hell: #ffe5d6;
+  --urlaub-apricot-dunkel: #3d1a0a;
+  --urlaub-apricot-text: #8a3a12;
+  --urlaub-gold: #ffc15e;
+  --urlaub-gold-hell: #fff0cc;
+  --urlaub-gold-text: #6b4a00;
+  --urlaub-rot: #d7263d;
+  --urlaub-sand: #fff5ee;
+  --urlaub-rand: #f2d9ca;
+  --urlaub-grau-hell: #efe8e4;
+  --urlaub-grau-text: #5c4b57;
 
-#app {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 2rem;
-  font-weight: normal;
+  --bs-body-bg: var(--urlaub-sand);
+  --bs-body-color: var(--urlaub-lila-dunkel);
+  --bs-body-color-rgb: 58, 36, 83;
+  --bs-secondary-color: rgba(58, 36, 83, 0.7);
+  --bs-border-color: var(--urlaub-rand);
+  --bs-primary: var(--urlaub-lila);
+  --bs-primary-rgb: 106, 76, 147;
+  --bs-danger: var(--urlaub-rot);
+  --bs-danger-rgb: 215, 38, 61;
+  --bs-link-color: var(--urlaub-lila);
+  --bs-link-color-rgb: 106, 76, 147;
+  --bs-link-hover-color: var(--urlaub-lila-dunkel);
+  --bs-link-hover-color-rgb: 58, 36, 83;
+  --bs-focus-ring-color: rgba(106, 76, 147, 0.25);
 }
 
-a,
-.green {
-  text-decoration: none;
-  color: hsla(160, 100%, 37%, 1);
-  transition: 0.4s;
-  padding: 3px;
+/* Eigener Button in Apricot, z. B. für "Hinzufügen" */
+.btn-apricot {
+  --bs-btn-color: var(--urlaub-apricot-dunkel);
+  --bs-btn-bg: var(--urlaub-apricot);
+  --bs-btn-border-color: var(--urlaub-apricot);
+  --bs-btn-hover-color: var(--urlaub-apricot-dunkel);
+  --bs-btn-hover-bg: #f5774a;
+  --bs-btn-hover-border-color: #f5774a;
+  --bs-btn-focus-shadow-rgb: 255, 140, 97;
+  --bs-btn-active-color: var(--urlaub-apricot-dunkel);
+  --bs-btn-active-bg: #eb6a3c;
+  --bs-btn-active-border-color: #eb6a3c;
+  --bs-btn-disabled-color: var(--urlaub-apricot-dunkel);
+  --bs-btn-disabled-bg: var(--urlaub-apricot);
+  --bs-btn-disabled-border-color: var(--urlaub-apricot);
 }
 
-@media (hover: hover) {
-  a:hover {
-    background-color: hsla(160, 100%, 37%, 0.2);
-  }
+/* Löschen-Button im Rot der Palette */
+.btn-danger {
+  --bs-btn-bg: var(--urlaub-rot);
+  --bs-btn-border-color: var(--urlaub-rot);
+  --bs-btn-hover-bg: #b81f33;
+  --bs-btn-hover-border-color: #b81f33;
+  --bs-btn-focus-shadow-rgb: 215, 38, 61;
+  --bs-btn-active-bg: #a11b2d;
+  --bs-btn-active-border-color: #a11b2d;
 }
 
-@media (min-width: 1024px) {
-  body {
-    display: flex;
-    place-items: center;
-  }
+/* Bootstrap färbt Fokus und Häkchen fest in Blau, hier in Lila */
+.form-control:focus,
+.form-select:focus,
+.form-check-input:focus {
+  border-color: #b9a3d6;
+  box-shadow: 0 0 0 0.25rem rgba(106, 76, 147, 0.25);
+}
 
-  #app {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding: 0 2rem;
-  }
+.form-check-input:checked {
+  background-color: var(--urlaub-lila);
+  border-color: var(--urlaub-lila);
+}
+
+/* Schrift in der lila Leiste kräftiger als bei Bootstrap, damit sie gut lesbar ist */
+.navbar[data-bs-theme='dark'] {
+  --bs-navbar-color: rgba(255, 255, 255, 0.85);
+  --bs-navbar-hover-color: #fff;
+}
+
+/* Inhalt und Navigationsleiste nicht zu breit */
+.seite {
+  max-width: 860px;
 }

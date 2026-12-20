@@ -33,7 +33,7 @@ describe('App', () => {
       global: { provide: { 'okta.authState': ref(loggedIn) } },
     })
 
-    await wrapper.find('.user a').trigger('click')
+    await wrapper.find('.user button').trigger('click')
 
     expect(signOut).toHaveBeenCalledOnce()
   })
@@ -45,5 +45,20 @@ describe('App', () => {
 
     expect(wrapper.text()).not.toContain('Eingeloggt als')
     expect(wrapper.text()).not.toContain('Logout')
+  })
+
+  it('should open and close the menu on small screens', async () => {
+    const wrapper = shallowMount(App, {
+      global: { provide: { 'okta.authState': ref(loggedIn) } },
+    })
+    const menu = wrapper.find('#hauptmenue')
+    const toggler = wrapper.find('.navbar-toggler')
+
+    expect(menu.classes()).not.toContain('show')
+    await toggler.trigger('click')
+    expect(menu.classes()).toContain('show')
+    expect(toggler.attributes('aria-expanded')).toBe('true')
+    await toggler.trigger('click')
+    expect(menu.classes()).not.toContain('show')
   })
 })

@@ -1,7 +1,5 @@
 <template>
-  <main>
-    <DynamicForm />
-  </main>
+  <DynamicForm />
 </template>
 
 <script setup lang="ts">

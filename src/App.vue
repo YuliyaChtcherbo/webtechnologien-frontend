@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, inject, type Ref } from 'vue'
+import { computed, inject, ref, type Ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
 import { useAuth } from '@okta/okta-vue'
 import type { AuthState } from '@okta/okta-auth-js'
-import HelloWorld from './components/HelloWorld.vue'
 
 const $auth = useAuth()
 
@@ -14,6 +13,9 @@ const userName = computed(() => {
   return claims?.name ?? claims?.email
 })
 
+// Auf kleinen Bildschirmen ist das Menü zugeklappt und öffnet sich per Button
+const menuOpen = ref(false)
+
 // Beendet auch die Sitzung bei Okta, danach geht es zurück zur App
 async function logout() {
   await $auth.signOut()
@@ -21,96 +23,39 @@ async function logout() {
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <nav class="navbar navbar-expand-md bg-primary" data-bs-theme="dark">
+    <div class="container seite">
+      <RouterLink class="navbar-brand fw-semibold" to="/">Urlaubsplaner</RouterLink>
+      <button
+        class="navbar-toggler"
+        type="button"
+        aria-controls="hauptmenue"
+        :aria-expanded="menuOpen"
+        aria-label="Menü öffnen"
+        @click="menuOpen = !menuOpen"
+      >
+        <span class="navbar-toggler-icon"></span>
+      </button>
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
+      <div id="hauptmenue" class="collapse navbar-collapse" :class="{ show: menuOpen }">
+        <div class="navbar-nav me-auto">
+          <RouterLink class="nav-link" active-class="active" to="/" @click="menuOpen = false">
+            Home
+          </RouterLink>
+          <RouterLink class="nav-link" active-class="active" to="/about" @click="menuOpen = false">
+            About
+          </RouterLink>
+        </div>
 
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-
-      <p v-if="userName" class="user">
-        Eingeloggt als {{ userName }}
-        <a href="#" @click.prevent="logout">Logout</a>
-      </p>
+        <div v-if="userName" class="user d-flex align-items-center gap-2 py-2 py-md-0">
+          <span class="navbar-text">Eingeloggt als {{ userName }}</span>
+          <button type="button" class="btn btn-sm btn-outline-light" @click="logout">Logout</button>
+        </div>
+      </div>
     </div>
-  </header>
+  </nav>
 
-  <RouterView />
+  <main class="container seite py-4">
+    <RouterView />
+  </main>
 </template>
-
-<style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
-}
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
-
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
-
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
-}
-
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
-}
-
-nav a:first-of-type {
-  border: 0;
-}
-
-.user {
-  width: 100%;
-  text-align: center;
-}
-
-@media (min-width: 1024px) {
-  .user {
-    text-align: left;
-  }
-
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
-}
-</style>
