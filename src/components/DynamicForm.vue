@@ -6,6 +6,7 @@ import TravelForm from './TravelForm.vue'
 import TravelFilter from './TravelFilter.vue'
 import TravelCard from './TravelCard.vue'
 import type { SichtbarkeitFilter, StatusFilter, Travel } from '@/types'
+import { toIsoDatum } from '@/datum'
 
 const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
 
@@ -20,14 +21,31 @@ const ownerName = ref('')
 // Filter für die Liste, über v-model mit TravelFilter verbunden
 const filterSichtbarkeit = ref<SichtbarkeitFilter>('')
 const filterStatus = ref<StatusFilter>('')
+const filterVon = ref('')
+const filterBis = ref('')
 
-// Nur die Reisen, die zu beiden Filtern passen
+// Passt die Reise in den Zeitraum? Sie muss ihn nur berühren, nicht ganz darin liegen.
+function imZeitraum(travel: Travel) {
+  if (!filterVon.value && !filterBis.value) return true
+
+  const start = toIsoDatum(travel.startDatum)
+  const ende = toIsoDatum(travel.endDatum)
+  // Reisen ohne gültiges Datum passen zu keinem Zeitraum
+  if (!start || !ende) return false
+
+  return (
+    (!filterVon.value || ende >= filterVon.value) && (!filterBis.value || start <= filterBis.value)
+  )
+}
+
+// Nur die Reisen, die zu allen Filtern passen
 const filteredItems = computed(() =>
   items.value.filter(
     (travel) =>
       (filterSichtbarkeit.value === '' ||
         Boolean(travel.oeffentlich) === (filterSichtbarkeit.value === 'oeffentlich')) &&
-      (filterStatus.value === '' || travel.status === (filterStatus.value === 'erledigt')),
+      (filterStatus.value === '' || travel.status === (filterStatus.value === 'erledigt')) &&
+      imZeitraum(travel),
   ),
 )
 
@@ -83,6 +101,8 @@ onMounted(async () => {
   <TravelFilter
     v-model:sichtbarkeit="filterSichtbarkeit"
     v-model:status="filterStatus"
+    v-model:von="filterVon"
+    v-model:bis="filterBis"
     class="mb-3"
   />
 

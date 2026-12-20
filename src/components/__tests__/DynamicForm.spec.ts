@@ -144,6 +144,57 @@ describe('DynamicForm', () => {
     expect(wrapper.text()).not.toContain('Noch keine Reisen gespeichert.')
   })
 
+  // Stellt den Zeitraum so ein, als hätte man ihn in TravelFilter ausgewählt (Format JJJJ-MM-TT)
+  async function zeitraum(wrapper: VueWrapper, von: string, bis: string) {
+    const travelFilter = wrapper.findComponent(TravelFilter)
+    travelFilter.vm.$emit('update:von', von)
+    travelFilter.vm.$emit('update:bis', bis)
+    await flushPromises()
+    return ziele(wrapper)
+  }
+
+  it('should filter the items starting from a date', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+
+    // Berlin endet am 15.10.2026, Rom liegt im November
+    expect(await zeitraum(wrapper, '2026-10-10', '')).toEqual(['Berlin', 'Rom'])
+  })
+
+  it('should filter the items up to a date', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+
+    // Nur Paris beginnt vor dem 30.06.2026
+    expect(await zeitraum(wrapper, '', '2026-06-30')).toEqual(['Paris'])
+  })
+
+  it('should filter the items that touch a period', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+
+    // Paris (01.06. bis 05.06.) und Oslo (01.07. bis 05.07.) berühren den Zeitraum
+    expect(await zeitraum(wrapper, '2026-06-03', '2026-07-02')).toEqual(['Paris', 'Oslo'])
+  })
+
+  it('should combine the period with the other filters', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+
+    await zeitraum(wrapper, '2026-06-03', '2026-07-02')
+    expect(await filter(wrapper, 'privat', '')).toEqual(['Oslo'])
+  })
+
+  it('should hide items without a valid date only when a period is selected', async () => {
+    const ohneDatum: Travel = {
+      ...fourItemResponse[0]!,
+      id: 5,
+      ziel: 'Irgendwann',
+      startDatum: 'bald',
+      endDatum: '',
+    }
+    const wrapper = await mountWith([...fourItemResponse, ohneDatum])
+
+    expect(ziele(wrapper)).toContain('Irgendwann')
+    expect(await zeitraum(wrapper, '2026-01-01', '')).not.toContain('Irgendwann')
+  })
+
   it('should save a new item with the user logged in with okta as owner', async () => {
     const wrapper = await mountWith(emptyResponse)
     const newTravel = {

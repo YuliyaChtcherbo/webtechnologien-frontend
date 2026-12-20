@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import type { SichtbarkeitFilter, StatusFilter } from '@/types'
 
-// Beide Filter sind über v-model mit DynamicForm.vue verbunden
+// Alle Filter sind über v-model mit DynamicForm.vue verbunden
 const sichtbarkeit = defineModel<SichtbarkeitFilter>('sichtbarkeit', { default: '' })
 const status = defineModel<StatusFilter>('status', { default: '' })
+
+// Zeitraum im Format JJJJ-MM-TT, wie ihn die Datumsfelder liefern; '' bedeutet: offen
+const von = defineModel<string>('von', { default: '' })
+const bis = defineModel<string>('bis', { default: '' })
 </script>
 
 <template>
@@ -26,6 +30,17 @@ const status = defineModel<StatusFilter>('status', { default: '' })
           <option value="erledigt">erledigt</option>
         </select>
       </label>
+      <!-- Von und Bis bleiben zusammen, wenn die Zeile umbricht -->
+      <div class="d-flex flex-wrap align-items-center gap-3">
+        <label class="d-flex align-items-center gap-2">
+          Von
+          <input v-model="von" type="date" name="von" class="form-control form-control-sm" />
+        </label>
+        <label class="d-flex align-items-center gap-2">
+          Bis
+          <input v-model="bis" type="date" name="bis" class="form-control form-control-sm" />
+        </label>
+      </div>
     </div>
   </div>
 </template>
