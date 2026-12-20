@@ -6,7 +6,7 @@ import TravelForm from './TravelForm.vue'
 import TravelFilter from './TravelFilter.vue'
 import TravelCard from './TravelCard.vue'
 import type { SichtbarkeitFilter, StatusFilter, Travel } from '@/types'
-import { toIsoDatum } from '@/datum'
+import { toIsoDatum, vergleicheDatum } from '@/datum'
 
 const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
 
@@ -38,15 +38,21 @@ function imZeitraum(travel: Travel) {
   )
 }
 
-// Nur die Reisen, die zu allen Filtern passen
+// Nur die Reisen, die zu allen Filtern passen, nach Datum sortiert: zuerst die alten, dann die neuen.
+// Bei gleichem Start entscheidet das Ende. filter() liefert ein neues Array, items bleibt also unverändert.
 const filteredItems = computed(() =>
-  items.value.filter(
-    (travel) =>
-      (filterSichtbarkeit.value === '' ||
-        Boolean(travel.oeffentlich) === (filterSichtbarkeit.value === 'oeffentlich')) &&
-      (filterStatus.value === '' || travel.status === (filterStatus.value === 'erledigt')) &&
-      imZeitraum(travel),
-  ),
+  items.value
+    .filter(
+      (travel) =>
+        (filterSichtbarkeit.value === '' ||
+          Boolean(travel.oeffentlich) === (filterSichtbarkeit.value === 'oeffentlich')) &&
+        (filterStatus.value === '' || travel.status === (filterStatus.value === 'erledigt')) &&
+        imZeitraum(travel),
+    )
+    .sort(
+      (a, b) =>
+        vergleicheDatum(a.startDatum, b.startDatum) || vergleicheDatum(a.endDatum, b.endDatum),
+    ),
 )
 
 // GET: eigene und öffentliche Reisen aus dem Backend laden

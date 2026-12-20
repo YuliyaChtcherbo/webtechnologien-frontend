@@ -97,10 +97,54 @@ describe('DynamicForm', () => {
     })
   })
 
-  it('should render a card for every item from the backend', async () => {
+  it('should render a card for every item from the backend, sorted by date', async () => {
     const wrapper = await mountWith(fourItemResponse)
 
-    expect(ziele(wrapper)).toEqual(['Berlin', 'Rom', 'Paris', 'Oslo'])
+    // Paris (Juni), Oslo (Juli), Berlin (Oktober), Rom (November)
+    expect(ziele(wrapper)).toEqual(['Paris', 'Oslo', 'Berlin', 'Rom'])
+  })
+
+  it('should sort items with the same start by their end', async () => {
+    const kurz: Travel = {
+      ...fourItemResponse[0]!,
+      id: 6,
+      ziel: 'Kurztrip',
+      endDatum: '03.10.2026',
+    }
+    const wrapper = await mountWith([fourItemResponse[0]!, kurz])
+
+    // beide beginnen am 01.10.2026, der Kurztrip endet früher
+    expect(ziele(wrapper)).toEqual(['Kurztrip', 'Berlin'])
+  })
+
+  it('should put items without a valid date last', async () => {
+    const ohneDatum: Travel = {
+      ...fourItemResponse[0]!,
+      id: 5,
+      ziel: 'Irgendwann',
+      startDatum: 'bald',
+    }
+    const wrapper = await mountWith([ohneDatum, ...fourItemResponse])
+
+    expect(ziele(wrapper)).toEqual(['Paris', 'Oslo', 'Berlin', 'Rom', 'Irgendwann'])
+  })
+
+  it('should keep the order after saving a new item', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+    const wien: Travel = {
+      ...fourItemResponse[0]!,
+      id: 7,
+      ziel: 'Wien',
+      startDatum: '01.08.2026',
+      endDatum: '03.08.2026',
+    }
+    vi.mocked(axios, true).get.mockResolvedValue({ data: [...fourItemResponse, wien] })
+
+    await wrapper.findComponent(TravelForm).props('save')(wien)
+    await flushPromises()
+
+    // Wien (August) steht zwischen Oslo (Juli) und Berlin (Oktober), nicht am Ende
+    expect(ziele(wrapper)).toEqual(['Paris', 'Oslo', 'Wien', 'Berlin', 'Rom'])
   })
 
   it('should render message when no items received from backend', async () => {
@@ -113,14 +157,15 @@ describe('DynamicForm', () => {
     const wrapper = await mountWith(fourItemResponse)
 
     const deletable = wrapper.findAllComponents(TravelCard).map((card) => card.props('deletable'))
-    expect(deletable).toEqual([true, false, true, true])
+    // in der Reihenfolge Paris, Oslo, Berlin, Rom; nur Rom gehört jemand anderem
+    expect(deletable).toEqual([true, true, true, false])
   })
 
   it('should filter the items by privat and öffentlich', async () => {
     const wrapper = await mountWith(fourItemResponse)
 
-    expect(await filter(wrapper, 'privat', '')).toEqual(['Berlin', 'Oslo'])
-    expect(await filter(wrapper, 'oeffentlich', '')).toEqual(['Rom', 'Paris'])
+    expect(await filter(wrapper, 'privat', '')).toEqual(['Oslo', 'Berlin'])
+    expect(await filter(wrapper, 'oeffentlich', '')).toEqual(['Paris', 'Rom'])
   })
 
   it('should filter the items by geplant and erledigt', async () => {
@@ -216,11 +261,16 @@ describe('DynamicForm', () => {
     expect(axios.get).toHaveBeenCalledTimes(2)
   })
 
+  // Die Karte einer bestimmten Reise
+  function card(wrapper: VueWrapper, ziel: string) {
+    return wrapper.findAllComponents(TravelCard).find((c) => c.props('travel').ziel === ziel)!
+  }
+
   it('should delete an item after confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const wrapper = await mountWith(fourItemResponse)
 
-    wrapper.findAllComponents(TravelCard)[0]!.vm.$emit('delete')
+    card(wrapper, 'Berlin').vm.$emit('delete')
     await flushPromises()
 
     expect(window.confirm).toHaveBeenCalledWith('Reise nach Berlin wirklich löschen?')
@@ -231,7 +281,7 @@ describe('DynamicForm', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(false)
     const wrapper = await mountWith(fourItemResponse)
 
-    wrapper.findAllComponents(TravelCard)[0]!.vm.$emit('delete')
+    card(wrapper, 'Berlin').vm.$emit('delete')
     await flushPromises()
 
     expect(axios.delete).not.toHaveBeenCalled()

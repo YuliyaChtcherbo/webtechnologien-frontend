@@ -19,3 +19,16 @@ export function toIsoDatum(datum: string): string | null {
 
   return `${jahr}-${monat.padStart(2, '0')}-${tag.padStart(2, '0')}`
 }
+
+/**
+ * Vergleicht zwei Daten wie "01.10.2026" für sort(): das frühere kommt zuerst.
+ * Ungültige Daten kommen ans Ende, weil man sie nicht einordnen kann.
+ */
+export function vergleicheDatum(a: string, b: string): number {
+  const isoA = toIsoDatum(a)
+  const isoB = toIsoDatum(b)
+  if (isoA === isoB) return 0
+  if (isoA === null) return 1
+  if (isoB === null) return -1
+  return isoA < isoB ? -1 : 1
+}
