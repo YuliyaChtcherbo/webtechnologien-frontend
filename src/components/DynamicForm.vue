@@ -46,6 +46,18 @@ async function saveTravel() {
   await loadThings()
 }
 
+// DELETE: Reise nach Rückfrage löschen, danach Liste neu laden
+// (auch bei einem Fehler, z. B. 404, wenn die Reise schon gelöscht wurde)
+async function deleteTravel(travel: Travel) {
+  if (!window.confirm(`Reise nach ${travel.ziel} wirklich löschen?`)) return
+
+  try {
+    await axios.delete(`${baseUrl}/travellings/${travel.id}`)
+  } finally {
+    await loadThings()
+  }
+}
+
 onMounted(loadThings)
 </script>
 
@@ -73,6 +85,7 @@ onMounted(loadThings)
       {{ item.ziel }}, {{ item.startDatum }} bis {{ item.endDatum }} ({{
         item.status ? 'erledigt' : 'geplant'
       }})
+      <button type="button" @click="deleteTravel(item)">Löschen</button>
     </li>
   </ul>
   <p v-if="items.length === 0">Noch keine Reisen gespeichert.</p>
