@@ -5,4 +5,5 @@ export type Travel = {
   endDatum: string
   status: boolean
   owner?: string
+  oeffentlich?: boolean
 }

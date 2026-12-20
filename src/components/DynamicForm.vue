@@ -16,8 +16,9 @@ const ziel = ref('')
 const startDatum = ref('')
 const endDatum = ref('')
 const status = ref(false)
+const oeffentlich = ref(false)
 
-// GET: Reisen des Owners aus dem Backend laden
+// GET: eigene und öffentliche Reisen aus dem Backend laden
 async function loadThings() {
   const response = await axios.get<Travel[]>(`${baseUrl}/travellings`, {
     params: { owner: owner.value },
@@ -35,6 +36,7 @@ async function saveTravel() {
     endDatum: endDatum.value,
     status: status.value,
     owner: owner.value,
+    oeffentlich: oeffentlich.value,
   }
   await axios.post(`${baseUrl}/travellings`, newTravel)
 
@@ -42,6 +44,7 @@ async function saveTravel() {
   startDatum.value = ''
   endDatum.value = ''
   status.value = false
+  oeffentlich.value = false
 
   await loadThings()
 }
@@ -56,6 +59,11 @@ async function deleteTravel(travel: Travel) {
   } finally {
     await loadThings()
   }
+}
+
+// Öffentliche Reisen von anderen darf man sehen, aber nicht löschen
+function isOwn(travel: Travel) {
+  return (travel.owner ?? '') === owner.value
 }
 
 onMounted(loadThings)
@@ -74,6 +82,10 @@ onMounted(loadThings)
     <input v-model="startDatum" placeholder="Start (TT.MM.JJJJ)" required />
     <input v-model="endDatum" placeholder="Ende (TT.MM.JJJJ)" required />
     <label>
+      <input type="checkbox" v-model="oeffentlich" />
+      öffentlich
+    </label>
+    <label>
       <input type="checkbox" v-model="status" />
       erledigt
     </label>
@@ -83,10 +95,21 @@ onMounted(loadThings)
   <ul>
     <li v-for="item in items" :key="item.id">
       {{ item.ziel }}, {{ item.startDatum }} bis {{ item.endDatum }} ({{
-        item.status ? 'erledigt' : 'geplant'
-      }})
-      <button type="button" @click="deleteTravel(item)">Löschen</button>
+        item.oeffentlich ? 'öffentlich' : 'privat'
+      }}, {{ item.status ? 'erledigt' : 'geplant' }})
+      {{ item.oeffentlich && item.owner ? `von ${item.owner}` : '' }}
+      <button v-if="isOwn(item)" type="button" @click="deleteTravel(item)">Löschen</button>
     </li>
   </ul>
   <p v-if="items.length === 0">Noch keine Reisen gespeichert.</p>
 </template>
+
+<style scoped>
+/* Checkboxen und Button stehen untereinander */
+form label,
+form button {
+  display: block;
+  width: fit-content;
+  margin: 0.25rem 0;
+}
+</style>
