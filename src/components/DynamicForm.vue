@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
 import { useAuth } from '@okta/okta-vue'
 import type { Travel } from '@/types'
@@ -20,6 +20,20 @@ const startDatum = ref('')
 const endDatum = ref('')
 const status = ref(false)
 const oeffentlich = ref(false)
+
+// Filter für die Liste, '' bedeutet: alle anzeigen
+const filterSichtbarkeit = ref<'' | 'privat' | 'oeffentlich'>('')
+const filterStatus = ref<'' | 'geplant' | 'erledigt'>('')
+
+// Nur die Reisen, die zu beiden Filtern passen
+const filteredItems = computed(() =>
+  items.value.filter(
+    (travel) =>
+      (filterSichtbarkeit.value === '' ||
+        Boolean(travel.oeffentlich) === (filterSichtbarkeit.value === 'oeffentlich')) &&
+      (filterStatus.value === '' || travel.status === (filterStatus.value === 'erledigt')),
+  ),
+)
 
 // GET: eigene und öffentliche Reisen aus dem Backend laden
 async function loadThings() {
@@ -97,8 +111,27 @@ onMounted(async () => {
     <button type="submit">Hinzufügen</button>
   </form>
 
+  <div class="filter">
+    <label>
+      Sichtbarkeit:
+      <select v-model="filterSichtbarkeit" name="sichtbarkeit">
+        <option value="">alle</option>
+        <option value="privat">privat</option>
+        <option value="oeffentlich">öffentlich</option>
+      </select>
+    </label>
+    <label>
+      Status:
+      <select v-model="filterStatus" name="status">
+        <option value="">alle</option>
+        <option value="geplant">geplant</option>
+        <option value="erledigt">erledigt</option>
+      </select>
+    </label>
+  </div>
+
   <ul>
-    <li v-for="item in items" :key="item.id">
+    <li v-for="item in filteredItems" :key="item.id">
       {{ item.ziel }}, {{ item.startDatum }} bis {{ item.endDatum }} ({{
         item.oeffentlich ? 'öffentlich' : 'privat'
       }}, {{ item.status ? 'erledigt' : 'geplant' }})
@@ -107,6 +140,7 @@ onMounted(async () => {
     </li>
   </ul>
   <p v-if="items.length === 0">Noch keine Reisen gespeichert.</p>
+  <p v-else-if="filteredItems.length === 0">Keine Reisen für diese Filter.</p>
 </template>
 
 <style scoped>
@@ -116,5 +150,13 @@ form button {
   display: block;
   width: fit-content;
   margin: 0.25rem 0;
+}
+
+/* Die beiden Filter stehen nebeneinander über der Liste */
+.filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1rem 0 0.5rem;
 }
 </style>
