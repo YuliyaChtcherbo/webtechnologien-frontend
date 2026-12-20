@@ -1,6 +1,23 @@
 <script setup lang="ts">
+import { computed, inject, type Ref } from 'vue'
 import { RouterLink, RouterView } from 'vue-router'
+import { useAuth } from '@okta/okta-vue'
+import type { AuthState } from '@okta/okta-auth-js'
 import HelloWorld from './components/HelloWorld.vue'
+
+const $auth = useAuth()
+
+// Login-Status von Okta, ändert sich automatisch nach Login und Logout
+const authState = inject<Ref<AuthState | null>>('okta.authState')
+const userName = computed(() => {
+  const claims = authState?.value?.isAuthenticated ? authState.value.idToken?.claims : undefined
+  return claims?.name ?? claims?.email
+})
+
+// Beendet auch die Sitzung bei Okta, danach geht es zurück zur App
+async function logout() {
+  await $auth.signOut()
+}
 </script>
 
 <template>
@@ -14,6 +31,11 @@ import HelloWorld from './components/HelloWorld.vue'
         <RouterLink to="/">Home</RouterLink>
         <RouterLink to="/about">About</RouterLink>
       </nav>
+
+      <p v-if="userName" class="user">
+        Eingeloggt als {{ userName }}
+        <a href="#" @click.prevent="logout">Logout</a>
+      </p>
     </div>
   </header>
 
@@ -56,7 +78,16 @@ nav a:first-of-type {
   border: 0;
 }
 
+.user {
+  width: 100%;
+  text-align: center;
+}
+
 @media (min-width: 1024px) {
+  .user {
+    text-align: left;
+  }
+
   header {
     display: flex;
     place-items: center;

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import axios from 'axios'
+import { useAuth } from '@okta/okta-vue'
 import type { Travel } from '@/types'
 
 const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
@@ -8,8 +9,10 @@ const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
 // Liste der Reisen aus der Datenbank
 const items = ref<Travel[]>([])
 
-// Wem gehören die Reisen (Multi-User über "owner")
-const owner = ref('Eda')
+// Eingeloggte Person: die E-Mail ist der Besitzer, der Name wird angezeigt
+const $auth = useAuth()
+const owner = ref('')
+const ownerName = ref('')
 
 // Formularfelder (über v-model mit den Inputs verbunden)
 const ziel = ref('')
@@ -36,6 +39,7 @@ async function saveTravel() {
     endDatum: endDatum.value,
     status: status.value,
     owner: owner.value,
+    ownerName: ownerName.value,
     oeffentlich: oeffentlich.value,
   }
   await axios.post(`${baseUrl}/travellings`, newTravel)
@@ -66,16 +70,17 @@ function isOwn(travel: Travel) {
   return (travel.owner ?? '') === owner.value
 }
 
-onMounted(loadThings)
+// Erst die eingeloggte Person von Okta holen, dann ihre Reisen laden
+onMounted(async () => {
+  const user = await $auth.getUser()
+  owner.value = user.email ?? ''
+  ownerName.value = user.name ?? ''
+  await loadThings()
+})
 </script>
 
 <template>
   <h2>Meine Reisen</h2>
-
-  <label>
-    Name:
-    <input v-model="owner" @change="loadThings" />
-  </label>
 
   <form @submit.prevent="saveTravel">
     <input v-model="ziel" placeholder="Ziel" required />
@@ -97,7 +102,7 @@ onMounted(loadThings)
       {{ item.ziel }}, {{ item.startDatum }} bis {{ item.endDatum }} ({{
         item.oeffentlich ? 'öffentlich' : 'privat'
       }}, {{ item.status ? 'erledigt' : 'geplant' }})
-      {{ item.oeffentlich && item.owner ? `von ${item.owner}` : '' }}
+      {{ item.oeffentlich && item.ownerName ? `von ${item.ownerName}` : '' }}
       <button v-if="isOwn(item)" type="button" @click="deleteTravel(item)">Löschen</button>
     </li>
   </ul>

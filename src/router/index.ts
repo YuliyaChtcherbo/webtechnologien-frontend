@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { LoginCallback, navigationGuard } from '@okta/okta-vue'
 import HomeView from '../views/HomeView.vue'
 
 const router = createRouter({
@@ -8,6 +9,12 @@ const router = createRouter({
       path: '/',
       name: 'home',
       component: HomeView,
+      meta: { requiresAuth: true },
+    },
+    {
+      // Hierhin schickt Okta nach dem Login zurück
+      path: '/login/callback',
+      component: LoginCallback,
     },
     {
       path: '/about',
@@ -19,5 +26,8 @@ const router = createRouter({
     },
   ],
 })
+
+// Seiten mit requiresAuth nur für eingeloggte Personen, sonst weiter zur Login-Seite von Okta
+router.beforeEach(navigationGuard)
 
 export default router
