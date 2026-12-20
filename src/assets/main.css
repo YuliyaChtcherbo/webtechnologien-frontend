@@ -83,6 +83,15 @@
   --bs-navbar-hover-color: #fff;
 }
 
+/* Weiße Kästen und Karten auf dem Sand-Hintergrund (Formular, Filter, Reisen).
+   --bs-body-bg macht auch die Eingabefelder darin weiß. */
+.karte {
+  --bs-body-bg: #fff;
+  background-color: var(--bs-body-bg);
+  border-color: var(--urlaub-rand);
+  border-radius: 0.75rem;
+}
+
 /* Inhalt und Navigationsleiste nicht zu breit */
 .seite {
   max-width: 860px;
