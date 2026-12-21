@@ -1,0 +1,32 @@
+# Führt bei jedem Push und Pull Request auf main die Frontend-Tests auf GitHub aus
+# und prüft danach, ob sich das Frontend bauen lässt (inklusive Typprüfung).
+name: Frontend-Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Node.js 24 einrichten
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      # Vitest erkennt auf GitHub automatisch die CI-Umgebung und läuft nur einmal durch
+      - name: Frontend-Tests ausführen
+        run: npm run test:unit
+
+      - name: Typprüfung und Build
+        run: npm run build
