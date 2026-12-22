@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { Travel } from '@/types'
+import WetterAnzeige from './WetterAnzeige.vue'
 
 defineProps<{
   travel: Travel
@@ -18,6 +19,7 @@ defineEmits<{ delete: [] }>()
         <h3 class="h5 mb-1">{{ travel.ziel }}</h3>
         <div class="text-body-secondary small">
           {{ travel.startDatum }} bis {{ travel.endDatum }}
+          <WetterAnzeige v-if="!travel.status" :ort="travel.ziel" />
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
           <span
