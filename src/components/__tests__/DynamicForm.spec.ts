@@ -153,6 +153,13 @@ describe('DynamicForm', () => {
     expect(wrapper.text()).toContain('Noch keine Reisen gespeichert.')
   })
 
+  it('should not render a message when items are shown', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+
+    expect(wrapper.text()).not.toContain('Noch keine Reisen gespeichert.')
+    expect(wrapper.text()).not.toContain('Keine Reisen für diese Filter.')
+  })
+
   it('should allow to delete only own items', async () => {
     const wrapper = await mountWith(fourItemResponse)
 
@@ -166,6 +173,14 @@ describe('DynamicForm', () => {
 
     expect(await filter(wrapper, 'privat', '')).toEqual(['Oslo', 'Berlin'])
     expect(await filter(wrapper, 'oeffentlich', '')).toEqual(['Paris', 'Rom'])
+  })
+
+  it('should treat items without visibility as private', async () => {
+    const ohneSichtbarkeit: Travel = { ...fourItemResponse[0]!, oeffentlich: undefined }
+    const wrapper = await mountWith([ohneSichtbarkeit])
+
+    expect(await filter(wrapper, 'privat', '')).toEqual(['Berlin'])
+    expect(await filter(wrapper, 'oeffentlich', '')).toEqual([])
   })
 
   it('should filter the items by geplant and erledigt', async () => {
@@ -219,6 +234,13 @@ describe('DynamicForm', () => {
     expect(await zeitraum(wrapper, '2026-06-03', '2026-07-02')).toEqual(['Paris', 'Oslo'])
   })
 
+  it('should include items that end or start exactly on the selected days', async () => {
+    const wrapper = await mountWith(fourItemResponse)
+
+    // Berlin endet am 15.10.2026, Rom beginnt am 03.11.2026
+    expect(await zeitraum(wrapper, '2026-10-15', '2026-11-03')).toEqual(['Berlin', 'Rom'])
+  })
+
   it('should combine the period with the other filters', async () => {
     const wrapper = await mountWith(fourItemResponse)
 
@@ -238,6 +260,26 @@ describe('DynamicForm', () => {
 
     expect(ziele(wrapper)).toContain('Irgendwann')
     expect(await zeitraum(wrapper, '2026-01-01', '')).not.toContain('Irgendwann')
+  })
+
+  it('should hide items with only one valid date when a period is selected', async () => {
+    const ohneStart: Travel = {
+      ...fourItemResponse[0]!,
+      id: 8,
+      ziel: 'Ohne Start',
+      startDatum: 'bald',
+    }
+    const ohneEnde: Travel = {
+      ...fourItemResponse[0]!,
+      id: 9,
+      ziel: 'Ohne Ende',
+      endDatum: 'offen',
+    }
+    const wrapper = await mountWith([ohneStart, ohneEnde])
+
+    expect(ziele(wrapper)).toHaveLength(2)
+    expect(await zeitraum(wrapper, '2026-01-01', '')).toEqual([])
+    expect(await zeitraum(wrapper, '', '2026-12-31')).toEqual([])
   })
 
   it('should save a new item with the user logged in with okta as owner', async () => {
@@ -261,10 +303,51 @@ describe('DynamicForm', () => {
     expect(axios.get).toHaveBeenCalledTimes(2)
   })
 
+  // Okta liefert weder E-Mail noch Namen
+  function loginWithoutData() {
+    vi.mocked(useAuth).mockReturnValue({
+      getUser: async () => ({}),
+    } as unknown as ReturnType<typeof useAuth>)
+  }
+
+  it('should load and save with an empty owner when okta provides no email and name', async () => {
+    loginWithoutData()
+    const wrapper = await mountWith(emptyResponse)
+    const newTravel = {
+      ziel: 'Wien',
+      startDatum: '01.02.2027',
+      endDatum: '05.02.2027',
+      status: false,
+    }
+
+    await wrapper.findComponent(TravelForm).props('save')(newTravel)
+
+    expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/travellings'), {
+      params: { owner: '' },
+    })
+    expect(axios.post).toHaveBeenCalledWith(expect.stringContaining('/travellings'), {
+      ...newTravel,
+      owner: '',
+      ownerName: '',
+    })
+  })
+
   // Die Karte einer bestimmten Reise
   function card(wrapper: VueWrapper, ziel: string) {
     return wrapper.findAllComponents(TravelCard).find((c) => c.props('travel').ziel === ziel)!
   }
+
+  it('should treat items without owner as own only when okta provides no email', async () => {
+    const ohneBesitzer: Travel = { ...fourItemResponse[0]!, owner: undefined }
+
+    // Eda ist eingeloggt, die Reise ohne Besitzer gehört ihr nicht
+    let wrapper = await mountWith([ohneBesitzer])
+    expect(card(wrapper, 'Berlin').props('deletable')).toBe(false)
+
+    loginWithoutData()
+    wrapper = await mountWith([ohneBesitzer])
+    expect(card(wrapper, 'Berlin').props('deletable')).toBe(true)
+  })
 
   it('should delete an item after confirmation', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
@@ -285,5 +368,37 @@ describe('DynamicForm', () => {
     await flushPromises()
 
     expect(axios.delete).not.toHaveBeenCalled()
+  })
+
+  it('should reload the items after deleting', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const wrapper = await mountWith(fourItemResponse)
+    // Nach dem Löschen liefert das Backend die Liste ohne Berlin
+    vi.mocked(axios, true).get.mockResolvedValue({ data: fourItemResponse.slice(1) })
+
+    card(wrapper, 'Berlin').vm.$emit('delete')
+    await flushPromises()
+
+    expect(ziele(wrapper)).toEqual(['Paris', 'Oslo', 'Rom'])
+  })
+
+  it('should reload the items even when deleting fails', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    vi.mocked(axios, true).get.mockResolvedValue({ data: fourItemResponse })
+    // Der Fehler beim Löschen landet in errors statt in der Konsole
+    const errors: unknown[] = []
+    const wrapper = shallowMount(DynamicForm, {
+      global: { config: { errorHandler: (error) => errors.push(error) } },
+    })
+    await flushPromises()
+
+    // Berlin wurde schon woanders gelöscht, zum Beispiel in einem zweiten Browserfenster
+    vi.mocked(axios, true).delete.mockRejectedValue(new Error('404 Not Found'))
+    vi.mocked(axios, true).get.mockResolvedValue({ data: fourItemResponse.slice(1) })
+    card(wrapper, 'Berlin').vm.$emit('delete')
+    await flushPromises()
+
+    expect(errors).toHaveLength(1)
+    expect(ziele(wrapper)).toEqual(['Paris', 'Oslo', 'Rom'])
   })
 })

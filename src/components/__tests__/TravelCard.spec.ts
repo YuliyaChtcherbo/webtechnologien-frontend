@@ -42,6 +42,13 @@ describe('TravelCard', () => {
     expect(wrapper.text()).not.toContain('von Yuliya')
   })
 
+  it('should not render "von" when the name of the owner is missing', () => {
+    const ohneName: Travel = { ...publicTravel, ownerName: undefined }
+    const wrapper = shallowMount(TravelCard, { props: { travel: ohneName, deletable: false } })
+
+    expect(wrapper.text()).not.toContain('von')
+  })
+
   it('should render a delete button only when deletable', () => {
     const own = shallowMount(TravelCard, { props: { travel: privateTravel, deletable: true } })
     const foreign = shallowMount(TravelCard, { props: { travel: publicTravel, deletable: false } })

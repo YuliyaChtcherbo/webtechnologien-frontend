@@ -17,6 +17,15 @@ describe('toIsoDatum', () => {
     expect(toIsoDatum('')).toBeNull()
   })
 
+  it('should ignore spaces around the date', () => {
+    expect(toIsoDatum(' 01.10.2026 ')).toBe('2026-10-01')
+  })
+
+  it('should return null when there is other text around the date', () => {
+    expect(toIsoDatum('ab 01.10.2026')).toBeNull()
+    expect(toIsoDatum('01.10.2026 abends')).toBeNull()
+  })
+
   it('should return null for days that do not exist', () => {
     expect(toIsoDatum('31.02.2026')).toBeNull()
     expect(toIsoDatum('01.13.2026')).toBeNull()

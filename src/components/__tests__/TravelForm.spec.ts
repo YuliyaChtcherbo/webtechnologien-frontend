@@ -29,11 +29,11 @@ describe('TravelForm', () => {
       .fn<(travel: Travel) => Promise<void>>()
       .mockRejectedValue(new Error('Backend nicht erreichbar'))
 
-  // Die Checkbox "öffentlich"
-  function oeffentlichCheckbox(wrapper: VueWrapper) {
+  // Die Checkbox mit dieser Beschriftung, also "öffentlich" oder "erledigt"
+  function checkbox(wrapper: VueWrapper, label: string) {
     return wrapper
       .findAll('label')
-      .find((l) => l.text() === 'öffentlich')!
+      .find((l) => l.text() === label)!
       .find('input')
   }
 
@@ -42,12 +42,29 @@ describe('TravelForm', () => {
     await wrapper.find('input[placeholder="Ziel"]').setValue(newTravel.ziel)
     await wrapper.find('input[placeholder^="Start"]').setValue(newTravel.startDatum)
     await wrapper.find('input[placeholder^="Ende"]').setValue(newTravel.endDatum)
-    await oeffentlichCheckbox(wrapper).setValue(true)
+    await checkbox(wrapper, 'öffentlich').setValue(true)
   }
 
-  function zielValue(wrapper: VueWrapper) {
-    return (wrapper.find('input[placeholder="Ziel"]').element as HTMLInputElement).value
+  // Inhalt der Textfelder: Ziel, Start, Ende
+  function textValues(wrapper: VueWrapper) {
+    return ['#ziel', '#start', '#ende'].map(
+      (id) => wrapper.find<HTMLInputElement>(id).element.value,
+    )
   }
+
+  // Zustand der Checkboxen: öffentlich, erledigt
+  function checkedValues(wrapper: VueWrapper) {
+    return wrapper
+      .findAll<HTMLInputElement>('input[type="checkbox"]')
+      .map((input) => input.element.checked)
+  }
+
+  it('should start empty, private and planned', () => {
+    const wrapper = mountWith(saveOk())
+
+    expect(textValues(wrapper)).toEqual(['', '', ''])
+    expect(checkedValues(wrapper)).toEqual([false, false])
+  })
 
   it('should save a new item with the entered values', async () => {
     const save = saveOk()
@@ -59,16 +76,27 @@ describe('TravelForm', () => {
     expect(save).toHaveBeenCalledWith(newTravel)
   })
 
+  it('should save a new item as erledigt', async () => {
+    const save = saveOk()
+    const wrapper = mountWith(save)
+
+    await fillIn(wrapper)
+    await checkbox(wrapper, 'erledigt').setValue(true)
+    await wrapper.find('form').trigger('submit')
+
+    expect(save).toHaveBeenCalledWith({ ...newTravel, status: true })
+  })
+
   it('should reset the form after saving', async () => {
     const wrapper = mountWith(saveOk())
 
     await fillIn(wrapper)
+    await checkbox(wrapper, 'erledigt').setValue(true)
     await wrapper.find('form').trigger('submit')
     await flushPromises()
 
-    expect(zielValue(wrapper)).toBe('')
-    const checkboxes = wrapper.findAll('input[type="checkbox"]')
-    expect(checkboxes.every((c) => !(c.element as HTMLInputElement).checked)).toBe(true)
+    expect(textValues(wrapper)).toEqual(['', '', ''])
+    expect(checkedValues(wrapper)).toEqual([false, false])
   })
 
   it('should keep the entered values when saving fails', async () => {
@@ -80,8 +108,8 @@ describe('TravelForm', () => {
     await flushPromises()
 
     expect(errors).toHaveLength(1)
-    expect(zielValue(wrapper)).toBe('Wien')
-    expect((oeffentlichCheckbox(wrapper).element as HTMLInputElement).checked).toBe(true)
+    expect(textValues(wrapper)).toEqual(['Wien', '01.02.2027', '05.02.2027'])
+    expect(checkedValues(wrapper)).toEqual([true, false])
   })
 
   it('should not save when the destination is missing', async () => {
@@ -90,6 +118,28 @@ describe('TravelForm', () => {
 
     await fillIn(wrapper)
     await wrapper.find('input[placeholder="Ziel"]').setValue('')
+    await wrapper.find('form').trigger('submit')
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('should not save when the start is missing', async () => {
+    const save = saveOk()
+    const wrapper = mountWith(save)
+
+    await fillIn(wrapper)
+    await wrapper.find('input[placeholder^="Start"]').setValue('')
+    await wrapper.find('form').trigger('submit')
+
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('should not save when the end is missing', async () => {
+    const save = saveOk()
+    const wrapper = mountWith(save)
+
+    await fillIn(wrapper)
+    await wrapper.find('input[placeholder^="Ende"]').setValue('')
     await wrapper.find('form').trigger('submit')
 
     expect(save).not.toHaveBeenCalled()
