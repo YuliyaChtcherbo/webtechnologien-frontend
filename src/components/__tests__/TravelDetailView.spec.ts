@@ -6,6 +6,7 @@ import { useAuth } from '@okta/okta-vue'
 import TravelDetailView from '@/views/TravelDetailView.vue'
 import WetterAnzeige from '@/components/WetterAnzeige.vue'
 import type { Travel } from '@/types'
+import TravelForm from '@/components/TravelForm.vue'
 
 vi.mock('axios')
 vi.mock('@okta/okta-vue')
@@ -73,5 +74,29 @@ describe('TravelDetailView', () => {
     const wrapper = await mountView()
 
     expect(wrapper.text()).toContain('Die Reise konnte nicht geladen werden.')
+  })
+
+  it('should not offer editing for travels of others', async () => {
+    vi.mocked(axios, true).get.mockResolvedValue({ data: rom })
+    const wrapper = await mountView()
+
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  it('should save changes of an own travel and show them', async () => {
+    const eigene: Travel = { ...rom, owner: 'eda@example.com', ownerName: 'Eda' }
+    vi.mocked(axios, true).get.mockResolvedValue({ data: eigene })
+    vi.mocked(axios, true).put.mockResolvedValue({ data: { ...eigene, ziel: 'Mailand' } })
+    const wrapper = await mountView()
+
+    await wrapper.find('button').trigger('click')
+    const eingabe: Travel = { ...eigene, ziel: 'Mailand' }
+    await wrapper.findComponent(TravelForm).props('save')(eingabe)
+    await flushPromises()
+
+    expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/travellings/2'), eingabe, {
+      params: { owner: 'eda@example.com' },
+    })
+    expect(wrapper.find('h1').text()).toBe('Mailand')
   })
 })

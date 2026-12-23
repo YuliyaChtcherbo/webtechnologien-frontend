@@ -1,29 +1,46 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { Travel } from '@/types'
+import { pruefeReise } from '@/validierung'
 
-// Speichert die neue Reise. DynamicForm.vue übergibt dafür ihre Funktion, die ans Backend schickt.
-const props = defineProps<{ save: (travel: Travel) => Promise<void> }>()
+const props = defineProps<{
+  // Speichert die Reise. Die Elternkomponente übergibt ihre Funktion, die ans Backend schickt.
+  save: (travel: Travel) => Promise<void>
+  // Nur beim Bearbeiten: die bestehende Reise, mit der das Formular gefüllt wird
+  travel?: Travel
+}>()
 
 // Formularfelder (über v-model mit den Inputs verbunden)
-const ziel = ref('')
-const startDatum = ref('')
-const endDatum = ref('')
-const status = ref(false)
-const oeffentlich = ref(false)
+const ziel = ref(props.travel?.ziel ?? '')
+const startDatum = ref(props.travel?.startDatum ?? '')
+const endDatum = ref(props.travel?.endDatum ?? '')
+const status = ref(props.travel?.status ?? false)
+const oeffentlich = ref(props.travel?.oeffentlich ?? false)
+
+const fehler = ref('')
 
 async function submit() {
-  if (!ziel.value || !startDatum.value || !endDatum.value) return
-
-  // Erst leeren, wenn das Speichern geklappt hat. Bei einem Fehler bleibt die Eingabe stehen.
-  await props.save({
-    ziel: ziel.value,
-    startDatum: startDatum.value,
-    endDatum: endDatum.value,
+  const eingabe: Travel = {
+    ziel: ziel.value.trim(),
+    startDatum: startDatum.value.trim(),
+    endDatum: endDatum.value.trim(),
     status: status.value,
     oeffentlich: oeffentlich.value,
-  })
+  }
 
+  fehler.value = pruefeReise(eingabe)
+  if (fehler.value) return
+
+  // Bei einem Fehler bleibt die Eingabe stehen
+  try {
+    await props.save(eingabe)
+  } catch (error) {
+    fehler.value = 'Die Reise konnte nicht gespeichert werden.'
+    throw error
+  }
+
+  // Nur das Formular für neue Reisen wird danach geleert
+  if (props.travel) return
   ziel.value = ''
   startDatum.value = ''
   endDatum.value = ''
@@ -35,7 +52,7 @@ async function submit() {
 <template>
   <form class="card karte" @submit.prevent="submit">
     <div class="card-body">
-      <h2 class="h5 card-title mb-3">Neue Reise</h2>
+      <h2 class="h5 card-title mb-3">{{ travel ? 'Reise bearbeiten' : 'Neue Reise' }}</h2>
       <div class="row g-2 mb-3">
         <div class="col-md-4">
           <label class="visually-hidden" for="ziel">Ziel</label>
@@ -72,7 +89,10 @@ async function submit() {
           <span class="form-check-label">erledigt</span>
         </label>
       </div>
-      <button type="submit" class="btn btn-apricot">Hinzufügen</button>
+      <p v-if="fehler" class="text-danger" role="alert">{{ fehler }}</p>
+      <button type="submit" class="btn btn-apricot">
+        {{ travel ? 'Speichern' : 'Hinzufügen' }}
+      </button>
     </div>
   </form>
 </template>

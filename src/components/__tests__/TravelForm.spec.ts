@@ -144,4 +144,29 @@ describe('TravelForm', () => {
 
     expect(save).not.toHaveBeenCalled()
   })
+
+  it('should show a message and not save when the end is before the start', async () => {
+    const save = saveOk()
+    const wrapper = mountWith(save)
+
+    await fillIn(wrapper)
+    await wrapper.find('input[placeholder^="Ende"]').setValue('31.01.2027')
+    await wrapper.find('form').trigger('submit')
+
+    expect(save).not.toHaveBeenCalled()
+    expect(wrapper.text()).toContain('Das Ende darf nicht vor dem Start liegen.')
+  })
+
+  it('should be filled with the travel when editing and keep the values after saving', async () => {
+    const save = saveOk()
+    const wrapper = shallowMount(TravelForm, { props: { save, travel: newTravel } })
+
+    expect(wrapper.text()).toContain('Reise bearbeiten')
+    await wrapper.find('#ziel').setValue('Graz')
+    await wrapper.find('form').trigger('submit')
+    await flushPromises()
+
+    expect(save).toHaveBeenCalledWith({ ...newTravel, ziel: 'Graz' })
+    expect(textValues(wrapper)).toEqual(['Graz', '01.02.2027', '05.02.2027'])
+  })
 })

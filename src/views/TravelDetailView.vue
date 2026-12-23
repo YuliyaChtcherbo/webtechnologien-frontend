@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAuth } from '@okta/okta-vue'
 import axios, { type AxiosError } from 'axios'
+import TravelForm from '@/components/TravelForm.vue'
 import WetterAnzeige from '@/components/WetterAnzeige.vue'
 import type { Travel } from '@/types'
 
@@ -13,13 +14,19 @@ const baseUrl = import.meta.env.VITE_BACKEND_BASE_URL
 const auth = useAuth()
 
 const travel = ref<Travel | null>(null)
+const owner = ref('')
 const fehler = ref('')
+const bearbeiten = ref(false)
+
+// Nur eigene Reisen dürfen bearbeitet werden
+const isOwn = computed(() => (travel.value?.owner ?? '') === owner.value)
 
 onMounted(async () => {
   try {
     const user = await auth.getUser()
+    owner.value = user.email ?? ''
     const response = await axios.get<Travel>(`${baseUrl}/travellings/${props.id}`, {
-      params: { owner: user.email ?? '' },
+      params: { owner: owner.value },
     })
     travel.value = response.data
   } catch (error) {
@@ -30,12 +37,27 @@ onMounted(async () => {
         : 'Die Reise konnte nicht geladen werden.'
   }
 })
+
+// PUT: Änderungen aus TravelForm speichern, danach wieder die Details anzeigen
+async function updateTravel(eingabe: Travel) {
+  const response = await axios.put<Travel>(`${baseUrl}/travellings/${props.id}`, eingabe, {
+    params: { owner: owner.value },
+  })
+  travel.value = response.data
+  bearbeiten.value = false
+}
 </script>
 
 <template>
   <RouterLink to="/" class="d-inline-block mb-3">← Zurück zu allen Reisen</RouterLink>
 
-  <div v-if="travel" class="card karte">
+  <div v-if="travel && bearbeiten">
+    <TravelForm :travel="travel" :save="updateTravel" />
+    <button type="button" class="btn btn-outline-secondary mt-3" @click="bearbeiten = false">
+      Abbrechen
+    </button>
+  </div>
+  <div v-else-if="travel" class="card karte">
     <div class="card-body">
       <h1 class="h2 mb-3">{{ travel.ziel }}</h1>
       <dl class="mb-0">
@@ -51,6 +73,9 @@ onMounted(async () => {
         </template>
       </dl>
       <WetterAnzeige v-if="!travel.status" :ort="travel.ziel" />
+      <button v-if="isOwn" type="button" class="btn btn-apricot mt-3" @click="bearbeiten = true">
+        Bearbeiten
+      </button>
     </div>
   </div>
   <p v-else-if="fehler">{{ fehler }}</p>
