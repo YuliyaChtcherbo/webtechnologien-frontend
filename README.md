@@ -57,8 +57,10 @@ Die Adresse des Backends steht in der Umgebungsvariable `VITE_BACKEND_BASE_URL`:
 ## Tests
 
 ```sh
-npm run test:unit
+npm run test:unit -- --run
 ```
+
+Ohne `-- --run` laufen die Tests bei jeder Änderung am Code automatisch neu, beenden mit `q`.
 
 Die Tests laufen außerdem bei jedem Push auf `main` automatisch auf GitHub (`.github/workflows/npm.yml`), zusammen mit Typprüfung und Build.
 
