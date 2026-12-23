@@ -5,9 +5,10 @@ import axios from 'axios'
 import { useAuth } from '@okta/okta-vue'
 import TravelDetailView from '@/views/TravelDetailView.vue'
 import WetterAnzeige from '@/components/WetterAnzeige.vue'
-import type { Travel } from '@/types'
+import type { Reiseort, Travel } from '@/types'
 import TravelForm from '@/components/TravelForm.vue'
 import ReiseBewertung from '@/components/ReiseBewertung.vue'
+import ReiseOrte from '@/components/ReiseOrte.vue'
 
 vi.mock('axios')
 vi.mock('@okta/okta-vue')
@@ -109,5 +110,20 @@ describe('TravelDetailView', () => {
     vi.mocked(axios, true).get.mockResolvedValue({ data: { ...eigene, status: true } })
     const erledigt = await mountView()
     expect(erledigt.findComponent(ReiseBewertung).props('editable')).toBe(true)
+  })
+  it('should save the places of an own travel', async () => {
+    const eigene: Travel = { ...rom, owner: 'eda@example.com' }
+    const orte: Reiseort[] = [{ name: 'Kolosseum', typ: 'SEHENSWUERDIGKEIT', besucht: false }]
+    vi.mocked(axios, true).get.mockResolvedValue({ data: eigene })
+    vi.mocked(axios, true).put.mockResolvedValue({ data: { ...eigene, orte } })
+    const wrapper = await mountView()
+
+    await wrapper.findComponent(ReiseOrte).props('save')(orte)
+    await flushPromises()
+
+    expect(axios.put).toHaveBeenCalledWith(expect.stringContaining('/travellings/2/orte'), orte, {
+      params: { owner: 'eda@example.com' },
+    })
+    expect(wrapper.findComponent(ReiseOrte).props('orte')).toEqual(orte)
   })
 })

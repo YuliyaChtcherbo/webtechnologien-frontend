@@ -6,7 +6,8 @@ import axios, { type AxiosError } from 'axios'
 import TravelForm from '@/components/TravelForm.vue'
 import WetterAnzeige from '@/components/WetterAnzeige.vue'
 import ReiseBewertung from '@/components/ReiseBewertung.vue'
-import type { Bewertung, Travel } from '@/types'
+import ReiseOrte from '@/components/ReiseOrte.vue'
+import type { Bewertung, Reiseort, Travel } from '@/types'
 
 // Die id kommt aus der Adresse, z. B. /reisen/12
 const props = defineProps<{ id: string }>()
@@ -56,6 +57,14 @@ async function saveBewertung(bewertung: Bewertung) {
   )
   travel.value = response.data
 }
+
+// PUT: Liste aus ReiseOrte speichern
+async function saveOrte(orte: Reiseort[]) {
+  const response = await axios.put<Travel>(`${baseUrl}/travellings/${props.id}/orte`, orte, {
+    params: { owner: owner.value },
+  })
+  travel.value = response.data
+}
 </script>
 
 <template>
@@ -90,6 +99,12 @@ async function saveBewertung(bewertung: Bewertung) {
   </div>
   <p v-else-if="fehler">{{ fehler }}</p>
   <p v-else>Reise wird geladen …</p>
+  <ReiseOrte
+    v-if="travel && !bearbeiten && (isOwn || travel.orte?.length)"
+    :orte="travel.orte ?? []"
+    :editable="isOwn"
+    :save="saveOrte"
+  />
   <ReiseBewertung
     v-if="travel && !bearbeiten && travel.status && (isOwn || travel.bewertung)"
     :bewertung="travel.bewertung"

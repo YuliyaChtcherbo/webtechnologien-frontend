@@ -8,6 +8,7 @@ export type Travel = {
   ownerName?: string
   oeffentlich?: boolean
   bewertung?: Bewertung | null
+  orte?: Reiseort[]
 }
 
 // Werte der Filter über der Liste, '' bedeutet: alle anzeigen
@@ -21,4 +22,14 @@ export type Bewertung = {
   preisLeistung: number
   unterkunft: number
   atmosphaere: number
+
+
+}
+export type OrtTyp = 'SEHENSWUERDIGKEIT' | 'RESTAURANT' | 'CAFE'
+
+// Ein Ort, den man auf einer Reise besuchen möchte
+export type Reiseort = {
+  name: string
+  typ: OrtTyp
+  besucht: boolean
 }
