@@ -1,0 +1,77 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+
+import { flushPromises, shallowMount } from '@vue/test-utils'
+import axios from 'axios'
+import { useAuth } from '@okta/okta-vue'
+import TravelDetailView from '@/views/TravelDetailView.vue'
+import WetterAnzeige from '@/components/WetterAnzeige.vue'
+import type { Travel } from '@/types'
+
+vi.mock('axios')
+vi.mock('@okta/okta-vue')
+
+describe('TravelDetailView', () => {
+  const rom: Travel = {
+    id: 2,
+    ziel: 'Rom',
+    startDatum: '03.11.2026',
+    endDatum: '10.11.2026',
+    status: false,
+    oeffentlich: true,
+    owner: 'yuliya@example.com',
+    ownerName: 'Yuliya',
+  }
+
+  // Eda ist bei Okta eingeloggt
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(useAuth).mockReturnValue({
+      getUser: async () => ({ email: 'eda@example.com', name: 'Eda' }),
+    } as unknown as ReturnType<typeof useAuth>)
+  })
+
+  async function mountView() {
+    const wrapper = shallowMount(TravelDetailView, { props: { id: '2' } })
+    await flushPromises()
+    return wrapper
+  }
+
+  it('should load and render the travel', async () => {
+    vi.mocked(axios, true).get.mockResolvedValue({ data: rom })
+    const wrapper = await mountView()
+
+    expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/travellings/2'), {
+      params: { owner: 'eda@example.com' },
+    })
+    expect(wrapper.find('h1').text()).toBe('Rom')
+    expect(wrapper.text()).toContain('03.11.2026 bis 10.11.2026')
+    expect(wrapper.text()).toContain('geplant')
+    expect(wrapper.text()).toContain('öffentlich')
+    expect(wrapper.text()).toContain('Yuliya')
+    expect(wrapper.text()).not.toContain('yuliya@example.com')
+  })
+
+  it('should show the weather only for planned travels', async () => {
+    vi.mocked(axios, true).get.mockResolvedValue({ data: rom })
+    const geplant = await mountView()
+    expect(geplant.findComponent(WetterAnzeige).exists()).toBe(true)
+
+    vi.mocked(axios, true).get.mockResolvedValue({ data: { ...rom, status: true } })
+    const erledigt = await mountView()
+    expect(erledigt.findComponent(WetterAnzeige).exists()).toBe(false)
+  })
+
+  it('should render a message when the travel does not exist', async () => {
+    vi.mocked(axios, true).get.mockRejectedValue({ response: { status: 404 } })
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('Reise nicht gefunden.')
+  })
+
+  it('should render a message when the backend is not available', async () => {
+    vi.mocked(axios, true).get.mockRejectedValue(new Error('Network Error'))
+    const wrapper = await mountView()
+
+    expect(wrapper.text()).toContain('Die Reise konnte nicht geladen werden.')
+  })
+})

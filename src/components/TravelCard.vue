@@ -1,6 +1,7 @@
 <script setup lang="ts">
+import { RouterLink } from 'vue-router'
 import type { Travel } from '@/types'
-import WetterAnzeige from './WetterAnzeige.vue'
+
 
 defineProps<{
   travel: Travel
@@ -19,7 +20,6 @@ defineEmits<{ delete: [] }>()
         <h3 class="h5 mb-1">{{ travel.ziel }}</h3>
         <div class="text-body-secondary small">
           {{ travel.startDatum }} bis {{ travel.endDatum }}
-          <WetterAnzeige v-if="!travel.status" :ort="travel.ziel" />
         </div>
         <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
           <span
@@ -39,9 +39,19 @@ defineEmits<{ delete: [] }>()
           </span>
         </div>
       </div>
-      <button v-if="deletable" type="button" class="btn btn-sm btn-danger" @click="$emit('delete')">
-        Löschen
-      </button>
+      <div class="d-flex flex-wrap justify-content-end gap-2">
+        <RouterLink :to="`/reisen/${travel.id}`" class="btn btn-sm btn-outline-secondary">
+          Details
+        </RouterLink>
+        <button
+          v-if="deletable"
+          type="button"
+          class="btn btn-sm btn-danger"
+          @click="$emit('delete')"
+        >
+          Löschen
+        </button>
+      </div>
     </div>
   </li>
 </template>

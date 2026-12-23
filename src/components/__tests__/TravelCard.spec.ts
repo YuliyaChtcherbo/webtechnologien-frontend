@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 
-import { shallowMount } from '@vue/test-utils'
+import { RouterLinkStub, shallowMount } from '@vue/test-utils'
 import TravelCard from '@/components/TravelCard.vue'
 import type { Travel } from '@/types'
 
@@ -63,5 +63,13 @@ describe('TravelCard', () => {
     await wrapper.find('button').trigger('click')
 
     expect(wrapper.emitted('delete')).toHaveLength(1)
+  })
+  it('should link to the details of the travel', () => {
+    const wrapper = shallowMount(TravelCard, {
+      props: { travel: publicTravel, deletable: false },
+      global: { stubs: { RouterLink: RouterLinkStub } },
+    })
+
+    expect(wrapper.findComponent(RouterLinkStub).props('to')).toBe('/reisen/2')
   })
 })

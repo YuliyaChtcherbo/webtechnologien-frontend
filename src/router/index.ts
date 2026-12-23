@@ -12,6 +12,14 @@ const router = createRouter({
       meta: { requiresAuth: true },
     },
     {
+      path: '/reisen/:id',
+      name: 'reise',
+      component: () => import('../views/TravelDetailView.vue'),
+      // Übergibt die id aus der Adresse als Prop
+      props: true,
+      meta: { requiresAuth: true },
+    },
+    {
       // Hierhin schickt Okta nach dem Login zurück
       path: '/login/callback',
       component: LoginCallback,
