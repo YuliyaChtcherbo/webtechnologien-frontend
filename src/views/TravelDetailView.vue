@@ -5,7 +5,8 @@ import { useAuth } from '@okta/okta-vue'
 import axios, { type AxiosError } from 'axios'
 import TravelForm from '@/components/TravelForm.vue'
 import WetterAnzeige from '@/components/WetterAnzeige.vue'
-import type { Travel } from '@/types'
+import ReiseBewertung from '@/components/ReiseBewertung.vue'
+import type { Bewertung, Travel } from '@/types'
 
 // Die id kommt aus der Adresse, z. B. /reisen/12
 const props = defineProps<{ id: string }>()
@@ -46,6 +47,15 @@ async function updateTravel(eingabe: Travel) {
   travel.value = response.data
   bearbeiten.value = false
 }
+// PUT: Sterne aus ReiseBewertung speichern
+async function saveBewertung(bewertung: Bewertung) {
+  const response = await axios.put<Travel>(
+    `${baseUrl}/travellings/${props.id}/bewertung`,
+    bewertung,
+    { params: { owner: owner.value } },
+  )
+  travel.value = response.data
+}
 </script>
 
 <template>
@@ -80,4 +90,10 @@ async function updateTravel(eingabe: Travel) {
   </div>
   <p v-else-if="fehler">{{ fehler }}</p>
   <p v-else>Reise wird geladen …</p>
+  <ReiseBewertung
+    v-if="travel && !bearbeiten && travel.status && (isOwn || travel.bewertung)"
+    :bewertung="travel.bewertung"
+    :editable="isOwn"
+    :save="saveBewertung"
+  />
 </template>

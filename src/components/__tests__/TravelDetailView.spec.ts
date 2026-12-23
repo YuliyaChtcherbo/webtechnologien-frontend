@@ -7,6 +7,7 @@ import TravelDetailView from '@/views/TravelDetailView.vue'
 import WetterAnzeige from '@/components/WetterAnzeige.vue'
 import type { Travel } from '@/types'
 import TravelForm from '@/components/TravelForm.vue'
+import ReiseBewertung from '@/components/ReiseBewertung.vue'
 
 vi.mock('axios')
 vi.mock('@okta/okta-vue')
@@ -98,5 +99,15 @@ describe('TravelDetailView', () => {
       params: { owner: 'eda@example.com' },
     })
     expect(wrapper.find('h1').text()).toBe('Mailand')
+  })
+  it('should offer a rating only for finished own travels', async () => {
+    const eigene: Travel = { ...rom, owner: 'eda@example.com' }
+    vi.mocked(axios, true).get.mockResolvedValue({ data: eigene })
+    const geplant = await mountView()
+    expect(geplant.findComponent(ReiseBewertung).exists()).toBe(false)
+
+    vi.mocked(axios, true).get.mockResolvedValue({ data: { ...eigene, status: true } })
+    const erledigt = await mountView()
+    expect(erledigt.findComponent(ReiseBewertung).props('editable')).toBe(true)
   })
 })
